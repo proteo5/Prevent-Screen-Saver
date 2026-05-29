@@ -1,6 +1,6 @@
 # Prevent Screen Saver
 
-Prevent Screen Saver is a planned Windows desktop utility that keeps the screen saver from starting while the user is still actively working, even if they are not touching the keyboard or mouse.
+Prevent Screen Saver is a Windows desktop utility that keeps the screen saver from starting while the user is still actively working, even if they are not touching the keyboard or mouse.
 
 The goal is to prevent interruptions without permanently disabling the screen saver in Windows settings.
 
@@ -19,11 +19,11 @@ This project aims to provide a lightweight desktop application that temporarily 
 
 ## Project Status
 
-This project is currently in the planning stage.
+This project has a working MVP implementation.
 
-- status: idea / documentation first
+- status: MVP implemented and packaged
 - target platform: Microsoft Windows
-- planned stack: .NET with C#
+- stack: .NET with C#
 - chosen UI: Windows Forms
 
 ## Goals
@@ -64,6 +64,9 @@ Simulating input should only be considered as a fallback if real-world testing s
 - Tray context menu with:
 	- Activate
 	- Deactivate
+	- Start with Windows (checked state)
+	- Help
+	- About
 	- Exit
 - Minimize to tray.
 - Safe exit that restores normal behavior.
@@ -72,17 +75,17 @@ Simulating input should only be considered as a fallback if real-world testing s
 
 - Single-instance app enforcement to avoid duplicate tray icons and conflicting states.
 - Startup and shutdown cleanup safety:
-	- stop protection on normal close
-	- stop protection on logoff or shutdown events
+  - stop protection on normal close
+  - stop protection on logoff or shutdown events
 - Clear failure feedback when activation fails:
-	- keep app in idle state
-	- show a visible message from tray or main window
+  - keep app in idle state
+  - show a visible message from tray or main window
 - Minimal persistent settings only:
-	- start minimized
-	- optionally remember last chosen state on startup (default off)
+  - start minimized
+  - optionally remember last chosen state on startup (default off)
 - Basic diagnostics log for activation, deactivation, and error events.
 - Visual trust cues:
-	- main window status and tray icon must always stay synchronized
+  - main window status and tray icon must always stay synchronized
 
 ## Suggested Product Behavior
 
@@ -136,9 +139,59 @@ Reasoning:
 
 ## Installation
 
-Installation is not available yet because the application has not been implemented.
+Two options are available:
 
-The intended user experience is a regular Windows installer for a desktop app.
+- Portable package (zip)
+- Windows installer via Inno Setup 6
+
+### Portable package
+
+Current package output:
+
+- `artifacts/PreventScreenSaver-win-x64.zip`
+
+Inside the package, launch:
+
+- `PreventScreenSaver.exe`
+
+To generate the package again:
+
+```powershell
+dotnet publish src/PreventScreenSaver/PreventScreenSaver.csproj -c Release -r win-x64 --self-contained true -o artifacts/publish/win-x64
+```
+
+### Inno Setup installer (Windows)
+
+Installer script:
+
+- `installer/PreventScreenSaver.iss`
+
+Build steps:
+
+1. Publish the app files:
+
+```powershell
+dotnet publish src/PreventScreenSaver/PreventScreenSaver.csproj -c Release -r win-x64 --self-contained true -o artifacts/publish/win-x64
+```
+
+2. Build the installer with Inno Setup compiler:
+
+```powershell
+"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\PreventScreenSaver.iss
+```
+
+Installer output:
+
+- `artifacts/installer/PreventScreenSaver-Setup-x64.exe`
+
+## Quick Usage
+
+1. Start the app (it runs in the tray).
+2. Right-click the tray icon and select `Activate`.
+3. Confirm icon and status switch to active mode.
+4. Select `Deactivate` to return to normal Windows idle behavior.
+5. Optional: enable `Start with Windows` from the tray menu.
+6. Open `Help` for the built-in usage guide and `About` for project details.
 
 ## Development Notes
 
@@ -151,12 +204,10 @@ Planned development stack:
 
 ## Roadmap
 
-- Document the solution approach
-- Build the MVP desktop application
-- Validate behavior across Windows screen saver configurations
-- Add system tray support
-- Add installer packaging
-- Add release documentation
+- Add startup argument support (for future background-only launch modes)
+- Add automated checks and lightweight tests
+- Add signed installer/release workflow
+- Improve user-facing configuration options
 
 ## Contributing
 

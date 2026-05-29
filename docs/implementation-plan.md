@@ -124,7 +124,7 @@ Responsibilities:
 - let the user start and stop protection
 - minimize to tray
 - update tray icon to reflect current state: idle or active
-- expose tray context menu actions: Activate, Deactivate, Exit
+- expose tray context menu actions: Activate, Deactivate, Start with Windows, Help, About, Exit
 - exit cleanly
 
 UI choice:
@@ -169,7 +169,7 @@ The MVP should include only the essentials:
 - one toggle action: start or stop prevention
 - visible status label
 - tray icon with two clear visual states: idle and active
-- tray context menu: Activate, Deactivate, Exit
+- tray context menu: Activate, Deactivate, Start with Windows, Help, About, Exit
 - single-instance app guard
 - startup and shutdown cleanup behavior
 - clear activation failure feedback
@@ -182,6 +182,9 @@ The MVP should include only the essentials:
 
 - If protection is inactive, the idle tray icon is displayed and Deactivate is disabled in the tray menu.
 - If protection is active, the active tray icon is displayed and Activate is disabled in the tray menu.
+- Start with Windows is exposed as a checked tray item and synchronized with the current-user Run key.
+- Help opens a built-in usage manual dialog.
+- About opens project information and repository link.
 - Exit always stops protection first, then closes the app.
 - If activation fails, the app remains inactive and surfaces a visible error message.
 - The app must enforce single-instance mode and focus the existing instance when possible.
@@ -253,7 +256,7 @@ Mitigation:
 3. Add single-instance guard at startup.
 4. Add a protection service and Windows API wrapper.
 5. Build a small form with status and start/stop controls.
-6. Add tray behavior with state icon and Activate, Deactivate, Exit menu.
+6. Add tray behavior with state icon and Activate, Deactivate, Start with Windows, Help, About, Exit menu.
 7. Add minimal settings persistence (start minimized, optional last state).
 8. Add diagnostics logging and user-facing activation error feedback.
 9. Implement cleanup for app close and session-ending events.
@@ -264,6 +267,9 @@ Mitigation:
 
 These decisions can be finalized when implementation starts:
 
-- installer technology
-- whether the app should support auto-start in version 1
 - whether an input-simulation fallback should exist in version 1 or later
+
+Resolved:
+
+- installer technology: Inno Setup 6 script at `installer/PreventScreenSaver.iss`
+- auto-start support: implemented via current-user Run key and tray checked menu item
