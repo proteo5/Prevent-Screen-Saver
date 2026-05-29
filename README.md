@@ -1,218 +1,127 @@
 # Prevent Screen Saver
 
-Prevent Screen Saver is a Windows desktop utility that keeps the screen saver from starting while the user is still actively working, even if they are not touching the keyboard or mouse.
+[![Release](https://img.shields.io/github/v/release/proteo5/Prevent-Screen-Saver?label=release)](https://github.com/proteo5/Prevent-Screen-Saver/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows-blue)](https://github.com/proteo5/Prevent-Screen-Saver)
 
-The goal is to prevent interruptions without permanently disabling the screen saver in Windows settings.
+Prevent Screen Saver is a lightweight Windows tray app that prevents the screen saver from starting while protection mode is active.
 
-## Problem
+It is designed for cases where you are still working (reading, monitoring, reviewing) but not constantly using the keyboard or mouse.
 
-Windows can start the screen saver after a period of keyboard and mouse inactivity even when the user is still present and focused on work.
+## Features
 
-Common cases include:
+- Active or Idle protection mode
+- Tray icon that changes by state
+- Tray menu actions:
+  - Activate
+  - Deactivate
+  - Start with Windows (checked state)
+  - Help
+  - About
+  - Exit
+- Single-instance enforcement
+- Startup/shutdown safety cleanup
+- Basic diagnostics logging
+- Built-in Help dialog and About dialog
 
-- reading or reviewing long documents
-- watching dashboards or logs
-- monitoring a build, upload, or automation task
-- following training, tutorials, or reference material without interacting continuously
+## Download
 
-This project aims to provide a lightweight desktop application that temporarily prevents the screen saver from starting while the app is active.
+Get the latest release assets from:
 
-## Project Status
+- [Latest Release](https://github.com/proteo5/Prevent-Screen-Saver/releases/latest)
 
-This project has a working MVP implementation.
+Available artifacts:
 
-- status: MVP implemented and packaged
-- target platform: Microsoft Windows
-- stack: .NET with C#
-- chosen UI: Windows Forms
+- Installer: `PreventScreenSaver-Setup-x64.exe`
+- Portable package: `PreventScreenSaver-win-x64.zip`
 
-## Goals
+Recommended for most users: installer package.
 
-- Prevent the screen saver from starting while the app is active.
-- Do not require the user to disable the screen saver globally.
-- Keep the app simple for regular Windows users.
-- Make activation and deactivation explicit.
-- Keep system impact low.
+## Quick Start
 
-## Non-Goals
+1. Install or extract the app.
+2. Launch `PreventScreenSaver.exe`.
+3. Right-click the tray icon and select `Activate`.
+4. Confirm status changes to Active.
+5. Use `Deactivate` to return to normal Windows idle behavior.
 
-- permanently changing the user's Windows screen saver settings
-- pretending the user is active when the app is not explicitly enabled
-- remote administration or enterprise policy management in the first version
-- broad cross-platform support
+Optional:
 
-## Recommended Technical Direction
+- Enable `Start with Windows` from the tray menu.
+- Open `Help` for usage instructions.
 
-The recommended first implementation is a .NET desktop app that uses the Windows API through `SetThreadExecutionState` instead of simulating keyboard strokes or mouse movement.
+## How It Works
 
-Why this is the preferred approach:
+The app uses the Windows API `SetThreadExecutionState` to request an active execution state while protection mode is enabled.
 
-- It is more direct and more reliable than fake input.
-- It avoids unwanted cursor movement or accidental keystrokes.
-- It better matches the intent of telling Windows the system should remain in an active execution state.
-- It keeps the first version simpler and safer.
+This avoids simulated keyboard or mouse input and keeps behavior explicit and reversible.
 
-Simulating input should only be considered as a fallback if real-world testing shows that `SetThreadExecutionState` does not consistently prevent the screen saver in the target scenarios.
+## Build From Source
 
-## Proposed MVP Features
+### Requirements
 
-- Start or stop prevention manually.
-- Show current state clearly: active or inactive.
-- System tray icon that changes by state:
-	- idle or inactive mode icon
-	- active protection mode icon
-- Tray context menu with:
-	- Activate
-	- Deactivate
-	- Start with Windows (checked state)
-	- Help
-	- About
-	- Exit
-- Minimize to tray.
-- Safe exit that restores normal behavior.
+- Windows
+- .NET SDK 10+
+- Inno Setup 6 (optional, for installer build)
 
-## Additional MVP Essentials
+### Build
 
-- Single-instance app enforcement to avoid duplicate tray icons and conflicting states.
-- Startup and shutdown cleanup safety:
-  - stop protection on normal close
-  - stop protection on logoff or shutdown events
-- Clear failure feedback when activation fails:
-  - keep app in idle state
-  - show a visible message from tray or main window
-- Minimal persistent settings only:
-  - start minimized
-  - optionally remember last chosen state on startup (default off)
-- Basic diagnostics log for activation, deactivation, and error events.
-- Visual trust cues:
-  - main window status and tray icon must always stay synchronized
+```powershell
+dotnet build Prevent-Screen-Saver.slnx
+```
 
-## Suggested Product Behavior
+### Run
 
-When the user activates the app:
+```powershell
+dotnet run --project src/PreventScreenSaver/PreventScreenSaver.csproj
+```
 
-1. The app enters protection mode.
-2. It signals Windows that the system should remain active.
-3. The screen saver should not start while protection mode remains enabled.
-
-When the user deactivates the app or closes it:
-
-1. Protection mode ends.
-2. Windows returns to its normal idle behavior.
-3. The screen saver can start again based on the system configuration.
-
-## Suggested Architecture
-
-For the first version, keep the architecture small:
-
-- UI layer: Windows Forms desktop interface
-- Application service: manages active or inactive protection state
-- Windows integration layer: wraps calls to the Windows power and execution-state APIs
-- Settings layer: stores optional user preferences such as launch at startup
-
-## UI Recommendation
-
-Windows Forms is the selected UI framework for the MVP.
-
-Reasoning:
-
-- It is fast to implement for a compact utility.
-- It supports tray icon and context menu patterns directly.
-- It keeps the first release simple and maintainable.
-
-## Initial Delivery Plan
-
-1. Define the technical approach and requirements.
-2. Create the .NET desktop project.
-3. Implement single-instance app startup guard.
-4. Implement a small service for screen-saver prevention.
-5. Build a minimal UI with an activate/deactivate control.
-6. Add tray support with state-based icon and Activate, Deactivate, Exit menu.
-7. Add cleanup on app close and OS session-ending events.
-8. Add basic diagnostics logging and clear activation failure messages.
-9. Test behavior on Windows with the screen saver enabled.
-10. Package the application for regular installation.
-
-## Documentation In This Repository
-
-- [docs/implementation-plan.md](docs/implementation-plan.md): technical analysis and build plan
-
-## Installation
-
-Two options are available:
-
-- Portable package (zip)
-- Windows installer via Inno Setup 6
-
-### Portable package
-
-Current package output:
-
-- `artifacts/PreventScreenSaver-win-x64.zip`
-
-Inside the package, launch:
-
-- `PreventScreenSaver.exe`
-
-To generate the package again:
+### Publish Portable Package
 
 ```powershell
 dotnet publish src/PreventScreenSaver/PreventScreenSaver.csproj -c Release -r win-x64 --self-contained true -o artifacts/publish/win-x64
+Compress-Archive -Path artifacts/publish/win-x64/* -DestinationPath artifacts/PreventScreenSaver-win-x64.zip -Force
 ```
 
-### Inno Setup installer (Windows)
+Output:
+
+- `artifacts/PreventScreenSaver-win-x64.zip`
+
+### Build Installer (Inno Setup)
 
 Installer script:
 
 - `installer/PreventScreenSaver.iss`
 
-Build steps:
-
-1. Publish the app files:
-
-```powershell
-dotnet publish src/PreventScreenSaver/PreventScreenSaver.csproj -c Release -r win-x64 --self-contained true -o artifacts/publish/win-x64
-```
-
-2. Build the installer with Inno Setup compiler:
+Command:
 
 ```powershell
 "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\PreventScreenSaver.iss
 ```
 
-Installer output:
+Output:
 
 - `artifacts/installer/PreventScreenSaver-Setup-x64.exe`
 
-## Quick Usage
+## Documentation
 
-1. Start the app (it runs in the tray).
-2. Right-click the tray icon and select `Activate`.
-3. Confirm icon and status switch to active mode.
-4. Select `Deactivate` to return to normal Windows idle behavior.
-5. Optional: enable `Start with Windows` from the tray menu.
-6. Open `Help` for the built-in usage guide and `About` for project details.
-
-## Development Notes
-
-Planned development stack:
-
-- .NET SDK
-- C#
-- Windows desktop UI framework
-- Windows API interop where required
+- [Implementation Plan](docs/implementation-plan.md)
 
 ## Roadmap
 
-- Add startup argument support (for future background-only launch modes)
+- Add startup argument support for background-only launch mode
 - Add automated checks and lightweight tests
 - Add signed installer/release workflow
-- Improve user-facing configuration options
+- Expand user-facing configuration options
 
 ## Contributing
 
-Contributions are not defined yet. Once the first application structure exists, this repository can add contribution guidelines and development setup steps.
+Contributions and feedback are welcome.
+
+For feature requests or bug reports, open an issue in this repository.
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE).
+This project is licensed under the MIT License.
+
+See [LICENSE](LICENSE).
