@@ -62,7 +62,7 @@ This avoids simulated keyboard or mouse input and keeps behavior explicit and re
 
 - Windows
 - .NET SDK 10+
-- Inno Setup 6 (optional, for installer build)
+- [Inno Setup 6](https://jrsoftware.org/isinfo.php) (optional, for installer build)
 
 ### Build
 
@@ -92,6 +92,10 @@ Output:
 Installer script:
 
 - `installer/PreventScreenSaver.iss`
+
+Installer technology:
+
+- Built with [Inno Setup 6](https://jrsoftware.org/isinfo.php) using `ISCC.exe`.
 
 Command:
 
@@ -125,3 +129,7 @@ For feature requests or bug reports, open an issue in this repository.
 This project is licensed under the MIT License.
 
 See [LICENSE](LICENSE).
+
+## Acknowledgements
+
+- Thanks to the [Inno Setup](https://jrsoftware.org/isinfo.php) project for the installer tooling used by this repository.
