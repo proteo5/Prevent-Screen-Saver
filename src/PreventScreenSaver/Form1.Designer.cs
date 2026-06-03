@@ -10,7 +10,16 @@ partial class Form1
     private ContextMenuStrip trayContextMenuStrip = null!;
     private ToolStripMenuItem activateToolStripMenuItem = null!;
     private ToolStripMenuItem deactivateToolStripMenuItem = null!;
+    private ToolStripMenuItem openToolStripMenuItem = null!;
     private ToolStripMenuItem startWithWindowsToolStripMenuItem = null!;
+    private ToolStripMenuItem hotkeyToolStripMenuItem = null!;
+    private ToolStripMenuItem hotkeyEnabledToolStripMenuItem = null!;
+    private ToolStripSeparator hotkeySeparatorToolStripMenuItem = null!;
+    private ToolStripMenuItem hotkeyCtrlAltPToolStripMenuItem = null!;
+    private ToolStripMenuItem hotkeyCtrlShiftF12ToolStripMenuItem = null!;
+    private ToolStripMenuItem hotkeyCtrlShiftF11ToolStripMenuItem = null!;
+    private ToolStripMenuItem hotkeyCtrlShiftF10ToolStripMenuItem = null!;
+    private ToolStripMenuItem hotkeyCtrlShiftF9ToolStripMenuItem = null!;
     private ToolStripSeparator startWithWindowsSeparatorToolStripMenuItem = null!;
     private ToolStripMenuItem helpToolStripMenuItem = null!;
     private ToolStripMenuItem aboutToolStripMenuItem = null!;
@@ -25,11 +34,14 @@ partial class Form1
     /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
     protected override void Dispose(bool disposing)
     {
-        if (disposing && (components != null))
+        if (disposing)
         {
+            trayClickTimer.Stop();
+            trayClickTimer.Dispose();
+            hotkeyService.Dispose();
             idleIcon.Dispose();
             activeIcon.Dispose();
-            components.Dispose();
+            components?.Dispose();
         }
 
         base.Dispose(disposing);
@@ -47,7 +59,16 @@ partial class Form1
         trayContextMenuStrip = new ContextMenuStrip(components);
         activateToolStripMenuItem = new ToolStripMenuItem();
         deactivateToolStripMenuItem = new ToolStripMenuItem();
+        openToolStripMenuItem = new ToolStripMenuItem();
         startWithWindowsToolStripMenuItem = new ToolStripMenuItem();
+        hotkeyToolStripMenuItem = new ToolStripMenuItem();
+        hotkeyEnabledToolStripMenuItem = new ToolStripMenuItem();
+        hotkeySeparatorToolStripMenuItem = new ToolStripSeparator();
+        hotkeyCtrlAltPToolStripMenuItem = new ToolStripMenuItem();
+        hotkeyCtrlShiftF12ToolStripMenuItem = new ToolStripMenuItem();
+        hotkeyCtrlShiftF11ToolStripMenuItem = new ToolStripMenuItem();
+        hotkeyCtrlShiftF10ToolStripMenuItem = new ToolStripMenuItem();
+        hotkeyCtrlShiftF9ToolStripMenuItem = new ToolStripMenuItem();
         startWithWindowsSeparatorToolStripMenuItem = new ToolStripSeparator();
         helpToolStripMenuItem = new ToolStripMenuItem();
         aboutToolStripMenuItem = new ToolStripMenuItem();
@@ -60,9 +81,9 @@ partial class Form1
         trayContextMenuStrip.SuspendLayout();
         SuspendLayout();
 
-        trayContextMenuStrip.Items.AddRange(new ToolStripItem[] { activateToolStripMenuItem, deactivateToolStripMenuItem, startWithWindowsSeparatorToolStripMenuItem, startWithWindowsToolStripMenuItem, helpToolStripMenuItem, aboutToolStripMenuItem, traySeparatorToolStripMenuItem, exitToolStripMenuItem });
+        trayContextMenuStrip.Items.AddRange(new ToolStripItem[] { activateToolStripMenuItem, deactivateToolStripMenuItem, openToolStripMenuItem, startWithWindowsSeparatorToolStripMenuItem, startWithWindowsToolStripMenuItem, hotkeyToolStripMenuItem, helpToolStripMenuItem, aboutToolStripMenuItem, traySeparatorToolStripMenuItem, exitToolStripMenuItem });
         trayContextMenuStrip.Name = "trayContextMenuStrip";
-        trayContextMenuStrip.Size = new Size(181, 148);
+        trayContextMenuStrip.Size = new Size(181, 192);
 
         activateToolStripMenuItem.Name = "activateToolStripMenuItem";
         activateToolStripMenuItem.Size = new Size(152, 22);
@@ -74,10 +95,53 @@ partial class Form1
         deactivateToolStripMenuItem.Text = "Deactivate";
         deactivateToolStripMenuItem.Click += HandleDeactivate;
 
+        openToolStripMenuItem.Name = "openToolStripMenuItem";
+        openToolStripMenuItem.Size = new Size(180, 22);
+        openToolStripMenuItem.Text = "Open";
+        openToolStripMenuItem.Click += HandleOpen;
+
         startWithWindowsToolStripMenuItem.Name = "startWithWindowsToolStripMenuItem";
         startWithWindowsToolStripMenuItem.Size = new Size(180, 22);
         startWithWindowsToolStripMenuItem.Text = "Start with Windows";
         startWithWindowsToolStripMenuItem.Click += HandleToggleStartWithWindows;
+
+        hotkeyToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { hotkeyEnabledToolStripMenuItem, hotkeySeparatorToolStripMenuItem, hotkeyCtrlAltPToolStripMenuItem, hotkeyCtrlShiftF12ToolStripMenuItem, hotkeyCtrlShiftF11ToolStripMenuItem, hotkeyCtrlShiftF10ToolStripMenuItem, hotkeyCtrlShiftF9ToolStripMenuItem });
+        hotkeyToolStripMenuItem.Name = "hotkeyToolStripMenuItem";
+        hotkeyToolStripMenuItem.Size = new Size(180, 22);
+        hotkeyToolStripMenuItem.Text = "Hotkey";
+
+        hotkeyEnabledToolStripMenuItem.Name = "hotkeyEnabledToolStripMenuItem";
+        hotkeyEnabledToolStripMenuItem.Size = new Size(175, 22);
+        hotkeyEnabledToolStripMenuItem.Text = "Enabled";
+        hotkeyEnabledToolStripMenuItem.Click += HandleToggleHotkeyEnabled;
+
+        hotkeySeparatorToolStripMenuItem.Name = "hotkeySeparatorToolStripMenuItem";
+        hotkeySeparatorToolStripMenuItem.Size = new Size(172, 6);
+
+        hotkeyCtrlAltPToolStripMenuItem.Name = "hotkeyCtrlAltPToolStripMenuItem";
+        hotkeyCtrlAltPToolStripMenuItem.Size = new Size(175, 22);
+        hotkeyCtrlAltPToolStripMenuItem.Text = "Ctrl+Alt+P";
+        hotkeyCtrlAltPToolStripMenuItem.Click += HandleSelectHotkeyPreset;
+
+        hotkeyCtrlShiftF12ToolStripMenuItem.Name = "hotkeyCtrlShiftF12ToolStripMenuItem";
+        hotkeyCtrlShiftF12ToolStripMenuItem.Size = new Size(175, 22);
+        hotkeyCtrlShiftF12ToolStripMenuItem.Text = "Ctrl+Shift+F12";
+        hotkeyCtrlShiftF12ToolStripMenuItem.Click += HandleSelectHotkeyPreset;
+
+        hotkeyCtrlShiftF11ToolStripMenuItem.Name = "hotkeyCtrlShiftF11ToolStripMenuItem";
+        hotkeyCtrlShiftF11ToolStripMenuItem.Size = new Size(175, 22);
+        hotkeyCtrlShiftF11ToolStripMenuItem.Text = "Ctrl+Shift+F11";
+        hotkeyCtrlShiftF11ToolStripMenuItem.Click += HandleSelectHotkeyPreset;
+
+        hotkeyCtrlShiftF10ToolStripMenuItem.Name = "hotkeyCtrlShiftF10ToolStripMenuItem";
+        hotkeyCtrlShiftF10ToolStripMenuItem.Size = new Size(175, 22);
+        hotkeyCtrlShiftF10ToolStripMenuItem.Text = "Ctrl+Shift+F10";
+        hotkeyCtrlShiftF10ToolStripMenuItem.Click += HandleSelectHotkeyPreset;
+
+        hotkeyCtrlShiftF9ToolStripMenuItem.Name = "hotkeyCtrlShiftF9ToolStripMenuItem";
+        hotkeyCtrlShiftF9ToolStripMenuItem.Size = new Size(175, 22);
+        hotkeyCtrlShiftF9ToolStripMenuItem.Text = "Ctrl+Shift+F9";
+        hotkeyCtrlShiftF9ToolStripMenuItem.Click += HandleSelectHotkeyPreset;
 
         startWithWindowsSeparatorToolStripMenuItem.Name = "startWithWindowsSeparatorToolStripMenuItem";
         startWithWindowsSeparatorToolStripMenuItem.Size = new Size(177, 6);
@@ -103,7 +167,8 @@ partial class Form1
         trayIcon.ContextMenuStrip = trayContextMenuStrip;
         trayIcon.Text = "Prevent Screen Saver";
         trayIcon.Visible = true;
-        trayIcon.DoubleClick += HandleTrayDoubleClick;
+        trayIcon.MouseClick += HandleTrayMouseClick;
+        trayIcon.MouseDoubleClick += HandleTrayMouseDoubleClick;
 
         statusLabel.AutoSize = true;
         statusLabel.Location = new Point(29, 35);

@@ -13,6 +13,10 @@ internal sealed class AppSettingsStore
 
     public bool LastProtectionActive { get; set; }
 
+    public bool HotkeyEnabled { get; set; } = true;
+
+    public string HotkeyPresetId { get; set; } = HotkeyPresets.CtrlAltPId;
+
     public static string SettingsDirectory => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "PreventScreenSaver");

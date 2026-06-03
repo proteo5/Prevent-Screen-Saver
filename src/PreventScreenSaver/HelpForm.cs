@@ -36,15 +36,17 @@ internal sealed class HelpForm : Form
             BorderStyle = BorderStyle.FixedSingle,
             Text =
                 "1. Start the app. It will stay in the system tray.\r\n\r\n" +
-                "2. Right-click the tray icon and select Activate to prevent the screen saver from starting.\r\n\r\n" +
-                "3. When protection is active, the tray icon changes to the active icon and Deactivate becomes available.\r\n\r\n" +
-                "4. Select Deactivate to return Windows to normal idle behavior.\r\n\r\n" +
-                "5. Optional: enable Start with Windows from the tray menu to launch the app automatically at sign-in.\r\n\r\n" +
-                "6. Use About to see project details and repository link.\r\n\r\n" +
-                "7. Use Exit from the tray menu to close the app cleanly.\r\n\r\n" +
+                "2. Left-click the tray icon to quickly toggle protection Active or Idle.\r\n\r\n" +
+                "3. Double-click the tray icon also toggles protection state.\r\n\r\n" +
+                "4. Right-click the tray icon for full controls: Activate, Deactivate, Open, Start with Windows, Hotkey, Help, About, Exit.\r\n\r\n" +
+                "5. In Hotkey, keep Enabled checked and choose one of the available shortcuts to toggle protection from the keyboard.\r\n\r\n" +
+                "6. Optional: enable Start with Windows from the tray menu to launch the app automatically at sign-in.\r\n\r\n" +
+                "7. Use About to see project details and repository link.\r\n\r\n" +
+                "8. Use Exit from the tray menu to close the app cleanly.\r\n\r\n" +
                 "Notes:\r\n" +
                 "- Only one app instance is allowed at a time.\r\n" +
-                "- If activation fails, the app stays in idle mode and shows an error message."
+                "- If activation fails, the app stays in idle mode and shows an error message.\r\n" +
+                "- If a hotkey is unavailable, select a different preset from the Hotkey menu."
         };
 
         Button closeButton = new()

@@ -2,17 +2,27 @@ namespace PreventScreenSaver;
 
 public partial class Form1 : Form
 {
+    private const int ToggleHotkeyId = 1;
+    private const int TrayNotificationDurationMs = 2500;
+
     private readonly Icon idleIcon = TrayIconFactory.CreateIdleIcon();
     private readonly Icon activeIcon = TrayIconFactory.CreateActiveIcon();
     private readonly AppSettingsStore appSettings = AppSettingsStore.Load();
     private readonly DiagnosticsLog diagnosticsLog = new();
     private readonly ScreenSaverProtectionService protectionService = new();
     private readonly StartupRegistrationService startupRegistrationService = new();
+    private readonly GlobalHotkeyService hotkeyService = new();
+    private readonly Dictionary<string, ToolStripMenuItem> hotkeyMenuItems = new(StringComparer.OrdinalIgnoreCase);
+    private readonly System.Windows.Forms.Timer trayClickTimer = new();
     private bool exitRequested;
 
     public Form1()
     {
         InitializeComponent();
+        trayClickTimer.Interval = SystemInformation.DoubleClickTime;
+        trayClickTimer.Tick += HandleTrayClickTimerTick;
+        InitializeHotkeyMenu();
+        EnsureValidHotkeySelection();
 
         if (appSettings.LastProtectionActive)
         {
@@ -24,6 +34,19 @@ public partial class Form1 : Form
 
         UpdateUiState();
         SyncStartupMenuState();
+        SyncHotkeyMenuState();
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        _ = ApplyHotkeyRegistration(showFailureMessage: true);
+    }
+
+    protected override void OnHandleDestroyed(EventArgs e)
+    {
+        hotkeyService.Unregister();
+        base.OnHandleDestroyed(e);
     }
 
     protected override void OnShown(EventArgs e)
@@ -46,6 +69,7 @@ public partial class Form1 : Form
         }
 
         protectionService.StopProtection();
+        hotkeyService.Unregister();
         appSettings.LastProtectionActive = false;
         appSettings.Save();
         trayIcon.Visible = false;
@@ -54,27 +78,17 @@ public partial class Form1 : Form
 
     private void HandleActivate(object? sender, EventArgs e)
     {
-        if (!protectionService.StartProtection())
-        {
-            diagnosticsLog.Write("Activation failed.");
-            ShowActivationFailure();
-            UpdateUiState();
-            return;
-        }
-
-        appSettings.LastProtectionActive = true;
-        appSettings.Save();
-        diagnosticsLog.Write("Protection activated.");
-        UpdateUiState();
+        _ = ActivateProtection(showFailureMessage: true);
     }
 
     private void HandleDeactivate(object? sender, EventArgs e)
     {
-        protectionService.StopProtection();
-        appSettings.LastProtectionActive = false;
-        appSettings.Save();
-        diagnosticsLog.Write("Protection deactivated.");
-        UpdateUiState();
+        DeactivateProtection();
+    }
+
+    private void HandleOpen(object? sender, EventArgs e)
+    {
+        ShowFromTray();
     }
 
     private void HandleExit(object? sender, EventArgs e)
@@ -119,20 +133,237 @@ public partial class Form1 : Form
         }
     }
 
-    private void HandleTrayDoubleClick(object? sender, EventArgs e)
-    {
-        ShowFromTray();
-    }
-
     private void HandleMainButtonClick(object? sender, EventArgs e)
     {
-        if (protectionService.IsProtectionActive)
+        ToggleProtection(showFailureMessage: true);
+    }
+
+    private void HandleTrayMouseClick(object? sender, MouseEventArgs e)
+    {
+        if (e.Button != MouseButtons.Left || e.Clicks != 1)
         {
-            HandleDeactivate(sender, e);
             return;
         }
 
-        HandleActivate(sender, e);
+        trayClickTimer.Stop();
+        trayClickTimer.Start();
+    }
+
+    private void HandleTrayMouseDoubleClick(object? sender, MouseEventArgs e)
+    {
+        if (e.Button != MouseButtons.Left)
+        {
+            return;
+        }
+
+        trayClickTimer.Stop();
+        ToggleProtection(showFailureMessage: true);
+    }
+
+    private void HandleTrayClickTimerTick(object? sender, EventArgs e)
+    {
+        trayClickTimer.Stop();
+        ToggleProtection(showFailureMessage: true);
+    }
+
+    private void HandleToggleHotkeyEnabled(object? sender, EventArgs e)
+    {
+        appSettings.HotkeyEnabled = !appSettings.HotkeyEnabled;
+        appSettings.Save();
+        SyncHotkeyMenuState();
+
+        if (ApplyHotkeyRegistration(showFailureMessage: true))
+        {
+            diagnosticsLog.Write(appSettings.HotkeyEnabled ? "Hotkey enabled." : "Hotkey disabled.");
+
+            if (appSettings.HotkeyEnabled)
+            {
+                HotkeyPreset selectedPreset = HotkeyPresets.Resolve(appSettings.HotkeyPresetId);
+                ShowTrayNotification("Hotkey enabled", $"Active shortcut: {selectedPreset.DisplayName}.", ToolTipIcon.Info);
+            }
+            else
+            {
+                ShowTrayNotification("Hotkey disabled", "Keyboard toggle is turned off.", ToolTipIcon.Info);
+            }
+
+            return;
+        }
+
+        appSettings.HotkeyEnabled = false;
+        appSettings.Save();
+        SyncHotkeyMenuState();
+    }
+
+    private void HandleSelectHotkeyPreset(object? sender, EventArgs e)
+    {
+        if (sender is not ToolStripMenuItem selectedItem || selectedItem.Tag is not string presetId)
+        {
+            return;
+        }
+
+        HotkeyPreset selectedPreset = HotkeyPresets.Resolve(presetId);
+        HotkeyPreset currentPreset = HotkeyPresets.Resolve(appSettings.HotkeyPresetId);
+
+        if (string.Equals(selectedPreset.Id, currentPreset.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        appSettings.HotkeyPresetId = selectedPreset.Id;
+        appSettings.Save();
+        SyncHotkeyMenuState();
+
+        if (!appSettings.HotkeyEnabled)
+        {
+            diagnosticsLog.Write($"Hotkey preset selected (disabled): {selectedPreset.DisplayName}.");
+            ShowTrayNotification("Hotkey preset saved", $"Selected {selectedPreset.DisplayName} (currently disabled).", ToolTipIcon.Info);
+            return;
+        }
+
+        if (ApplyHotkeyRegistration(showFailureMessage: true))
+        {
+            diagnosticsLog.Write($"Hotkey preset selected: {selectedPreset.DisplayName}.");
+            ShowTrayNotification("Hotkey updated", $"New shortcut: {selectedPreset.DisplayName}.", ToolTipIcon.Info);
+            return;
+        }
+
+        appSettings.HotkeyPresetId = currentPreset.Id;
+        appSettings.Save();
+        SyncHotkeyMenuState();
+        _ = ApplyHotkeyRegistration(showFailureMessage: false);
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == GlobalHotkeyService.WmHotkey && m.WParam.ToInt32() == ToggleHotkeyId)
+        {
+            diagnosticsLog.Write("Hotkey pressed.");
+            ToggleProtection(showFailureMessage: true);
+            return;
+        }
+
+        base.WndProc(ref m);
+    }
+
+    private bool ActivateProtection(bool showFailureMessage)
+    {
+        if (protectionService.IsProtectionActive)
+        {
+            return true;
+        }
+
+        if (!protectionService.StartProtection())
+        {
+            diagnosticsLog.Write("Activation failed.");
+
+            if (showFailureMessage)
+            {
+                ShowActivationFailure();
+            }
+
+            UpdateUiState();
+            return false;
+        }
+
+        appSettings.LastProtectionActive = true;
+        appSettings.Save();
+        diagnosticsLog.Write("Protection activated.");
+        UpdateUiState();
+        return true;
+    }
+
+    private void DeactivateProtection()
+    {
+        if (!protectionService.IsProtectionActive)
+        {
+            return;
+        }
+
+        protectionService.StopProtection();
+        appSettings.LastProtectionActive = false;
+        appSettings.Save();
+        diagnosticsLog.Write("Protection deactivated.");
+        UpdateUiState();
+    }
+
+    private void ToggleProtection(bool showFailureMessage)
+    {
+        if (protectionService.IsProtectionActive)
+        {
+            DeactivateProtection();
+            return;
+        }
+
+        _ = ActivateProtection(showFailureMessage);
+    }
+
+    private void InitializeHotkeyMenu()
+    {
+        RegisterHotkeyMenuItem(hotkeyCtrlAltPToolStripMenuItem, HotkeyPresets.CtrlAltPId);
+        RegisterHotkeyMenuItem(hotkeyCtrlShiftF12ToolStripMenuItem, HotkeyPresets.CtrlShiftF12Id);
+        RegisterHotkeyMenuItem(hotkeyCtrlShiftF11ToolStripMenuItem, HotkeyPresets.CtrlShiftF11Id);
+        RegisterHotkeyMenuItem(hotkeyCtrlShiftF10ToolStripMenuItem, HotkeyPresets.CtrlShiftF10Id);
+        RegisterHotkeyMenuItem(hotkeyCtrlShiftF9ToolStripMenuItem, HotkeyPresets.CtrlShiftF9Id);
+    }
+
+    private void RegisterHotkeyMenuItem(ToolStripMenuItem menuItem, string presetId)
+    {
+        menuItem.Tag = presetId;
+        hotkeyMenuItems[presetId] = menuItem;
+    }
+
+    private void EnsureValidHotkeySelection()
+    {
+        HotkeyPreset resolvedPreset = HotkeyPresets.Resolve(appSettings.HotkeyPresetId);
+        appSettings.HotkeyPresetId = resolvedPreset.Id;
+    }
+
+    private void SyncHotkeyMenuState()
+    {
+        hotkeyEnabledToolStripMenuItem.Checked = appSettings.HotkeyEnabled;
+
+        HotkeyPreset selectedPreset = HotkeyPresets.Resolve(appSettings.HotkeyPresetId);
+
+        foreach ((string presetId, ToolStripMenuItem item) in hotkeyMenuItems)
+        {
+            item.Checked = string.Equals(presetId, selectedPreset.Id, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    private bool ApplyHotkeyRegistration(bool showFailureMessage)
+    {
+        hotkeyService.Unregister();
+
+        if (!appSettings.HotkeyEnabled)
+        {
+            return true;
+        }
+
+        HotkeyPreset selectedPreset = HotkeyPresets.Resolve(appSettings.HotkeyPresetId);
+
+        if (hotkeyService.TryRegister(Handle, ToggleHotkeyId, selectedPreset.Modifiers | HotkeyModifiers.NoRepeat, selectedPreset.Key, out string errorMessage))
+        {
+            diagnosticsLog.Write($"Hotkey registered: {selectedPreset.DisplayName}.");
+            return true;
+        }
+
+        diagnosticsLog.Write($"Hotkey registration failed for {selectedPreset.DisplayName}: {errorMessage}");
+        ShowTrayNotification(
+            "Hotkey unavailable",
+            $"Could not register {selectedPreset.DisplayName}. Use tray controls or choose another preset.",
+            ToolTipIcon.Warning);
+
+        if (showFailureMessage)
+        {
+            MessageBox.Show(
+                this,
+                $"Unable to register hotkey {selectedPreset.DisplayName}.\r\nUse tray menu controls or choose a different preset.",
+                "Prevent Screen Saver",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+        }
+
+        return false;
     }
 
     private void UpdateUiState()
@@ -212,5 +443,13 @@ public partial class Form1 : Form
         dialog.StartPosition = FormStartPosition.Manual;
         dialog.Location = new Point(x, y);
         dialog.ShowDialog(this);
+    }
+
+    private void ShowTrayNotification(string title, string message, ToolTipIcon icon)
+    {
+        trayIcon.BalloonTipTitle = title;
+        trayIcon.BalloonTipText = message;
+        trayIcon.BalloonTipIcon = icon;
+        trayIcon.ShowBalloonTip(TrayNotificationDurationMs);
     }
 }

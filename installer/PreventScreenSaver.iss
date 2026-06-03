@@ -3,7 +3,7 @@
 ; dotnet publish src/PreventScreenSaver/PreventScreenSaver.csproj -c Release -r win-x64 --self-contained true -o artifacts/publish/win-x64
 
 #define MyAppName "Prevent Screen Saver"
-#define MyAppVersion "0.1.0"
+#define MyAppVersion "0.2.0"
 #define MyAppPublisher "Alfredo Pinto Molina"
 #define MyAppURL "https://github.com/proteo5/Prevent-Screen-Saver"
 #define MyAppExeName "PreventScreenSaver.exe"

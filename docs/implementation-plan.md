@@ -273,3 +273,8 @@ Resolved:
 
 - installer technology: Inno Setup 6 script at `installer/PreventScreenSaver.iss`
 - auto-start support: implemented via current-user Run key and tray checked menu item
+
+## Next Version Focus
+
+- Global hotkey support is planned as the next iteration to allow Activate or Deactivate without opening the tray menu.
+- Detailed execution plan: `docs/hotkey-plan.md`

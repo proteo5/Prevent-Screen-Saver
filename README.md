@@ -12,10 +12,14 @@ It is designed for cases where you are still working (reading, monitoring, revie
 
 - Active or Idle protection mode
 - Tray icon that changes by state
+- Left-click on tray icon toggles Active or Idle
+- Global hotkey toggle with selectable presets from tray menu
 - Tray menu actions:
   - Activate
   - Deactivate
+  - Open
   - Start with Windows (checked state)
+  - Hotkey
   - Help
   - About
   - Exit
@@ -41,9 +45,9 @@ Recommended for most users: installer package.
 
 1. Install or extract the app.
 2. Launch `PreventScreenSaver.exe`.
-3. Right-click the tray icon and select `Activate`.
-4. Confirm status changes to Active.
-5. Use `Deactivate` to return to normal Windows idle behavior.
+3. Left-click the tray icon to toggle between `Active` and `Idle`.
+4. Optional: select a keyboard preset from `Tray > Hotkey` and use it to toggle state.
+5. Use `Deactivate` from the tray menu to return to normal Windows idle behavior.
 
 Optional:
 
@@ -110,6 +114,7 @@ Output:
 ## Documentation
 
 - [Implementation Plan](docs/implementation-plan.md)
+- [Hotkey Plan (vNext)](docs/hotkey-plan.md)
 
 ## Roadmap
 
@@ -117,6 +122,12 @@ Output:
 - Add automated checks and lightweight tests
 - Add signed installer/release workflow
 - Expand user-facing configuration options
+
+## Current Release Target
+
+- Version: `0.2.0`
+- Portable package: `artifacts/PreventScreenSaver-win-x64.zip`
+- Installer package: `artifacts/installer/PreventScreenSaver-Setup-x64.exe`
 
 ## Contributing
 
